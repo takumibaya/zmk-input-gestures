@@ -22,12 +22,17 @@
  
      k_work_reschedule(&data->tap_detection.tap_timeout_work, K_MSEC(config->tap_detection.tap_timout_ms));
      data->tap_detection.is_waiting_for_tap = true;
- 
+
      if (config->tap_detection.prevent_movement_during_tap) {
-         event->raw_event_1->code = 0;
-         event->raw_event_1->type = 0;
-         event->raw_event_1->value = 0;
- 
+         // raw_event_1 mirrors touch_detection.previous_event, which is never
+         // assigned (always NULL) - guard before dereferencing so we can never
+         // fault on a NULL/stale write. raw_event_2 is the live event.
+         if (event->raw_event_1) {
+             event->raw_event_1->code = 0;
+             event->raw_event_1->type = 0;
+             event->raw_event_1->value = 0;
+         }
+
          event->raw_event_2->code = 0;
          event->raw_event_2->type = 0;
          event->raw_event_2->value = 0;
@@ -45,10 +50,12 @@
      }
  
      if (data->tap_detection.is_waiting_for_tap && config->tap_detection.prevent_movement_during_tap) {
-         event->raw_event_1->code = 0;
-         event->raw_event_1->type = 0;
-         event->raw_event_1->value = 0;
- 
+         if (event->raw_event_1) {
+             event->raw_event_1->code = 0;
+             event->raw_event_1->type = 0;
+             event->raw_event_1->value = 0;
+         }
+
          event->raw_event_2->code = 0;
          event->raw_event_2->type = 0;
          event->raw_event_2->value = 0;

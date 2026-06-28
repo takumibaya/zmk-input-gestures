@@ -87,6 +87,16 @@ void touch_end_timeout_callback(struct k_work *work) {
     
     data->touching = false;
     data->complete = true;
+    // Self-heal: the touch sequence has ended, so clear any gesture-suppression
+    // state that could otherwise latch "on" and permanently swallow all trackpad
+    // motion (the suppression flags are written from both the input thread and
+    // the system workqueue with no lock, so a rare interleaving can leave them
+    // stuck true -> trackpad dead while the keyboard keeps working). Cancel the
+    // tap timer first so a pending/late timeout can't re-arm suppression after
+    // we cleared it. This guarantees recovery on the next finger lift instead of
+    // requiring a power cycle.
+    k_work_cancel_delayable(&data->all->tap_detection.tap_timeout_work);
+    data->all->tap_detection.is_waiting_for_tap = false;
     config->handle_touch_end(dev);
 }
 
